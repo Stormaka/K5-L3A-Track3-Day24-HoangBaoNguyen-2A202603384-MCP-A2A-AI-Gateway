@@ -27,8 +27,8 @@ from .fallback import insufficient_evidence_output
 from .resilience import ResilientGateway
 from .trace import TraceWriter
 
-# Confidence levels: high when every rule input came from evidence, lower for borderline
-# cases (e.g. hand-over on the same calendar day as the shipping limit).
+# Confidence levels: high when every rule input came from evidence, lower when the claim
+# topic and the evidence only partly match.
 CONF_HIGH = 0.92
 CONF_BORDERLINE = 0.72
 CONF_INSUFFICIENT = 0.3
@@ -225,8 +225,6 @@ async def shipment_agent(run: CaseRun, order_id: str, order_info: dict[str, Any]
         "late_days": late_days,
         "is_late": late_days is not None and late_days > 0,
         "seller_late_handover": bool(handed and limit and handed > limit),
-        "same_day_handover": bool(handed and limit and handed > limit
-                                  and _day(handed) == _day(limit)),
         "conflicts": conflicts,
     }
     if late_days is None:
@@ -508,7 +506,9 @@ async def _delivery_decision(run: CaseRun, out: dict[str, Any], info: dict[str, 
     else:
         issue, cause = "late_delivery_logistics", "CARRIER_DELIVERED_AFTER_ESTIMATE"
         parties = [("logistics_provider", shipment["carrier_id"])]
-    confidence = CONF_BORDERLINE if shipment["same_day_handover"] else CONF_HIGH
+    # GUIDE: hand-over is compared by date AND time, so a later hour on the same day
+    # as shipping_limit_date is still the seller's fault.
+    confidence = CONF_HIGH
     return _finish(
         out, issue=issue, confidence=confidence, cause=cause, parties=parties,
         refs=run.ev.refs("get_order", "get_order_items", "get_shipment",

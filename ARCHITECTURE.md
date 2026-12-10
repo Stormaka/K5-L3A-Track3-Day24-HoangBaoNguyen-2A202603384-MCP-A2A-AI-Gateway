@@ -151,8 +151,7 @@ Bảng luật quyết định `primary_issue` (theo thứ tự ưu tiên, chi ti
   9 case dùng 1 lời gọi MCP, 48 case dùng 4, 43 case dùng 5 (tổng 416, trung bình 4,16).
 - `RetryPolicy` giữ mặc định: 3 lần thử, backoff 0,5 s → 1 s, tối đa 8 s, jitter ±25 %, timeout
   mỗi lời gọi 60 s.
-- Lệnh chạy: `day26 mock-server` (terminal riêng), `day26 run --note "final"`, `day26 validate`,
-  `day26 package`, `day26 verify --mssv 2A202603384`. Một lần chạy 100 case mất khoảng 20 giây với
+- Lệnh chạy: `day24 mock-server` (terminal riêng), `day24 run --note "final-day24"`, `day24 validate`,
+  `day24 package`, `day24 verify --mssv 2A202603384`. Một lần chạy 100 case mất khoảng 20 giây với
   server local không lỗi.
-- Trên Windows đặt `PYTHONUTF8=1` để các file tiếng Việt được đọc bằng UTF-8.
 - Không ghi API key; `.env` không được commit.

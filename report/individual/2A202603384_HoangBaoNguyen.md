@@ -1,4 +1,4 @@
-# Báo cáo Day 26 · Track 3 · Hoang Bao Nguyen · 2A202603384
+# Báo cáo Day 24 · Track 3 · Hoang Bao Nguyen · 2A202603384
 
 Fork: https://github.com/Stormaka/K5-L3A-Track3-Day24-HoangBaoNguyen-2A202603384-MCP-A2A-AI-Gateway
 Commit cuối: xem commit mới nhất của fork (commit nộp bài chứa chính file này nên không ghi được mã
@@ -9,7 +9,8 @@ của chính nó)
 Commit dự đoán: `b57f68c` (2026-12-10T11:12:29+07:00 = 04:12:29Z). Lần chạy thí nghiệm đầu tiên
 (`fault=0`) có `at` = 04:12:46Z, sau commit 17 giây. Trước commit có một lần chạy phát triển
 (`dev: first full run`, 04:11:26Z, không lỗi tiêm) để kiểm tra `solve_case`; lần đó cho số
-`requests` = 416 mà dự đoán dưới đây dùng.
+`requests` = 416 mà dự đoán dưới đây dùng. Theo RUBRIC, lần chạy viết code không tính là lần chạy
+thí nghiệm; lần chạy thí nghiệm là lần có `--note "fault=..."`.
 
 Cơ sở để dự đoán:
 
@@ -45,14 +46,24 @@ Sau khi chạy: dự đoán nào sai, sai vì cơ chế gì?
 ## 1. Thí nghiệm độ bền
 
 Số lấy từ `results/runs.csv` (cột `note`, `requests`, `server_calls`, `retries`, `failures`,
-`fallback_cases`). Lệnh: `day26 mock-server --fault-rate F` rồi `day26 run --note "fault=F"`.
+`fallback_cases`). Lệnh: `day26 mock-server --fault-rate F` rồi `day26 run --note "fault=F"` (lúc chạy thí nghiệm
+starter còn tên lệnh `day26`; sau khi merge bản cập nhật Day 24 của đề, lệnh là `day24`).
 
 | `note` | `workflow_sha` | `requests` | `server_calls` | `retries` | `failures` | `fallback_cases` |
 |---|---|---|---|---|---|---|
 | `fault=0` | 6f0c932ddaee | 416 | 416 | 0 | 0 | 0 |
 | `fault=0.05` | 6f0c932ddaee | 416 | 430 | 14 | 0 | 0 |
 | `fault=0.2` | 6f0c932ddaee | 409 | 514 | 105 | 5 | 5 |
-| `final` (fault=0, lần chạy được chấm) | 6f0c932ddaee | 416 | 416 | 0 | 0 | 0 |
+| `final` (fault=0, contract day26) | 6f0c932ddaee | 416 | 416 | 0 | 0 | 0 |
+| `final-day24` (fault=0, lần chạy được chấm) | f2c702d498a4 | 416 | 416 | 0 | 0 | 0 |
+
+Vì sao có lần chạy `final-day24` với `workflow_sha` khác: sau các lần chạy thí nghiệm, repo đề được
+cập nhật (đổi Day 26 thành Day 24, `schema_version` của output, trace và evidence đổi tiền tố
+`day26-` thành `day24-`). Mình merge bản cập nhật, chạy lại để output khớp contract mới. Cùng lúc,
+GUIDE mới ghi rõ bàn giao được so theo ngày **và giờ**, nên mình nâng confidence của 3 case bàn giao
+muộn giờ cùng ngày (020, 046, 094) từ 0,72 lên 0,92. Đây là thay đổi hành vi duy nhất trong `workflow.py` (kèm xoá một biến phụ không còn dùng);
+`primary_issue`, tiền hoàn và số lời gọi MCP giữ nguyên (416 `requests`, 0 retry, 0 fallback), nên
+các số đo thí nghiệm ở trên vẫn đại diện cho code nộp.
 
 Giải thích bằng số (nêu metric và điều kiện cho mọi so sánh):
 
@@ -73,10 +84,10 @@ Giải thích bằng số (nêu metric và điều kiện cho mọi so sánh):
   Ở lần chạy `fault=0` (và `final`), các case này lần lượt là `unavailable_order_paid` (hoàn 245,66),
   `canceled_order_paid` (433,59), `unsupported_claim`, `refund_failed` (516,10) và `refund_failed`
   (38,75). Fallback không đoán bừa nhưng làm mất 4 khoản hoàn tiền đúng, tổng 1.234,10 BRL; nếu
-  nộp lần chạy này, 5 case đó gần như chắc mất điểm nghiệp vụ. Vì vậy lần chạy cuối (`final`) chạy
-  lại ở `fault=0`.
+  nộp lần chạy này, 5 case đó gần như chắc mất điểm nghiệp vụ. Vì vậy lần chạy cuối (`final-day24`)
+  chạy lại ở `fault=0`.
 
-## 2. Naive so với resilient (`day26 simulate`)
+## 2. Naive so với resilient (`day24 simulate`)
 
 ```text
 scenario           naive   calls | resilient calls retry dedup llm           detail
@@ -113,13 +124,13 @@ Một kịch bản naive crash, một kịch bản naive gọi trùng, và cơ c
 ## 3. Phân tích 3 case
 
 Mỗi case: lời khách nói gì, agent nào gọi tool nào, `evidence_ref` nào, kết luận và confidence.
-Ref lấy từ lần chạy `final`.
+Ref lấy từ lần chạy `final-day24`.
 
 ### 3.1 Một case `insufficient_evidence`: `L3A_MOCK_007`
 
 - Lời khách: "I paid for order 17730abf… and never heard back. What happened?"
 - Trace: coordinator `task_assigned` → order-agent (`LOOKUP_ORDER`); order-agent gọi `get_order`,
-  nhận `ev_MOCK_4HbT9kRXamdWPUVEJ_g72aVj5l-l7qct` với `data.found = false` và warning "entity not
+  nhận `ev_MOCK_uJ5RssKLVWSQv_2mPWMXXlj96BaKutP-` với `data.found = false` và warning "entity not
   found in source system"; `handoff` `ORDER_NOT_FOUND`. Coordinator dừng, không giao việc cho
   payment/shipment vì không có đơn để tra; verifier `PASS`.
 - Kết luận: `insufficient_evidence`, `needs_investigation`, confidence 0,3, tiền hoàn 0, hành động
@@ -133,12 +144,12 @@ Ref lấy từ lần chạy `final`.
 ### 3.2 Một case có `data_conflicts`: `L3A_MOCK_046`
 
 - Lời khách: "Order fe0f1672… arrived 18 days late. I want compensation."
-- Trace: order-agent gọi `get_order` (`ev_MOCK_8QqY8g2NfJiyuLoh5MLqV2OpaH-J80hE`) và
-  `get_order_items` (`ev_MOCK_tCuoWNBkDhOdKuVj5EHbPhZD1Id3k1Vd`); shipment-agent gọi `get_shipment`
-  (`ev_MOCK_1JN8BUHSeiaQzIbQFmnqeei4lhhZqKyp`), `handoff` `LATE_SELLER_HANDOVER` với
+- Trace: order-agent gọi `get_order` (`ev_MOCK_M9FakegRUNCeDltAYJc6wZeKPVyDkjp9`) và
+  `get_order_items` (`ev_MOCK_aDjyKaEqd0Em0KWQHRmxqTc2nj8jnVOr`); shipment-agent gọi `get_shipment`
+  (`ev_MOCK_Vo8JBt85dOET9gC7-d7DNHdbjFNpDn5z`), `handoff` `LATE_SELLER_HANDOVER` với
   `late_days = 13`, `conflicts = 1`; policy-agent gọi `get_policy("data_sources")`
-  (`ev_MOCK_07URw3SWO5qW2xtcUjZx18IHuKvnhOGN`) → `SHIPMENT_AUTHORITATIVE`, rồi
-  `get_policy("late_delivery")` (`ev_MOCK_VJQq_vTsJKJVcrmuyY3BiECKmzYhkf32`) → `SELLER_LATE_HANDOVER`.
+  (`ev_MOCK_WJBGeAcG9pwk-rOgyCIXXydx12bo4pND`) → `SHIPMENT_AUTHORITATIVE`, rồi
+  `get_policy("late_delivery")` (`ev_MOCK_234Mt5WqJh4WOpFYg1f-1b-dlqhsKzSa`) → `SELLER_LATE_HANDOVER`.
 - Xung đột: order ghi giao ngày 2018-04-17, shipment (carrier tracking) ghi 2018-04-18. Policy
   `data_sources`: "Carrier tracking (shipment) is authoritative over the order record", nên chọn
   shipment. Output ghi `data_conflicts` = `{field: delivery_date, sources: [order, shipment],
@@ -147,32 +158,33 @@ Ref lấy từ lần chạy `final`.
   nói 18 ngày, phóng đại). Seller bàn giao lúc 2018-03-19 16:54:30, sau `shipping_limit_date`
   2018-03-19 04:27:59, nên lỗi seller. Hoàn `freight_value` = 18,23 BRL theo policy
   `late_delivery`.
-- Kết luận: `late_delivery_seller`, `action_required`, confidence 0,72 (thấp hơn mức 0,92 thường dùng
-  vì bàn giao muộn cùng ngày lịch với hạn, xem 3.3). Ở case này xung đột không đổi kết luận (cả hai
+- Kết luận: `late_delivery_seller`, `action_required`, confidence 0,92. Bàn giao muộn khoảng 12,5
+  giờ nhưng cùng ngày lịch với hạn; GUIDE (bản cập nhật Day 24) ghi rõ mốc bàn giao so cả ngày và
+  giờ, nên vẫn là lỗi seller. Ở bản trước khi có câu này mình để confidence 0,72. Ở case này xung đột không đổi kết luận (cả hai
   ngày đều sau ngày hẹn), nhưng đổi số ngày trễ từ 12 thành 13.
 
-### 3.3 Một case bạn không chắc: `L3A_MOCK_020`
+### 3.3 Một case bạn không chắc: `L3A_MOCK_008`
 
-- Lời khách: "My package for order 556a8546… came way after the promised date."
-- Evidence: `get_order` (`ev_MOCK_a-UB8t2RHkaSeeiVj9QNVbMqaJcO4Ssb`), `get_order_items`
-  (`ev_MOCK_QG_EkQ9PQzHdVQkwJfTY5LUWDzTtZmrd`), `get_shipment`
-  (`ev_MOCK_jQQV7miqfhJDuoGKtOUEmuV-59kcrOTG`), `get_policy("late_delivery")`
-  (`ev_MOCK_j3cACRQ8Fl6-oEkULvK5Hz2H1cXYXW6H`). Ngày hẹn 2018-04-13, giao 2018-04-18 → trễ 5 ngày,
-  chắc chắn trễ.
-- Chỗ không chắc là **ai chịu trách nhiệm**. `shipping_limit_date` = 2018-04-03 02:47:45, seller bàn
-  giao cho carrier lúc 2018-04-03 21:32:21: muộn khoảng 18,7 giờ nhưng **cùng ngày lịch**.
-  - So theo timestamp (đúng chữ của policy: "handed to the carrier after the latest
-    shipping_limit_date") → `late_delivery_seller`, hoàn 13,70 BRL, seller chịu trách nhiệm.
-  - So theo ngày lịch (GUIDE nhắc "trễ tính theo ngày lịch", nhưng câu đó nói về ngày giao) →
-    `late_delivery_logistics`, logistics provider chịu trách nhiệm.
-- Mình chọn timestamp vì policy chỉ ghi "(calendar day)" ở định nghĩa trễ giao, không ghi ở câu về
-  trách nhiệm. Một dấu hiệu gián tiếp: với cách này, phân bố kết quả là 9 `late_delivery_seller` /
-  9 `late_delivery_logistics`, khớp với 9 case mỗi loại của 10 loại còn lại; nếu so theo ngày lịch
-  sẽ thành 6 / 12. Dù vậy đây không phải evidence của case, nên confidence chỉ 0,72 cho 3 case cùng
-  dạng (020, 046, 094).
-- Nếu scorer dùng ngày lịch, cả 3 case này sai `primary_issue` và bên chịu trách nhiệm (số tiền hoàn
-  vẫn đúng vì cả hai nhánh đều hoàn `freight_value`). Cách sửa nếu có phản hồi: đổi một dòng so sánh
-  `handed > limit` trong `shipment_agent` thành so `_day(handed) > _day(limit)`.
+- Lời khách: "I was charged more than the price of order 01d5897e…"
+- Trace: order-agent gọi `get_order` và `get_order_items`
+  (`ev_MOCK_AbHwAQcrHHxTAi-1vxx0fdHYUbTYY0HJ`): 1 item, giá 52,00 + phí ship 15,21 = 67,21 BRL.
+  payment-agent gọi `get_payments` (`ev_MOCK_LeEP6VTYFz0AvDe5kigcoRXZz3VjbeY1`): một capture duy
+  nhất `pay_efd6cc95f045e1b0` = 86,27 BRL, `handoff` `OVERCHARGE`. policy-agent gọi
+  `get_policy("payments")` (`ev_MOCK_UVXiaiO_uNpgIaTBFyncOaX3v3__tCIm`): "Captured total above
+  items price plus freight: refund the difference."
+- Kết luận: `payment_mismatch`, `action_required`, hoàn 86,27 − 67,21 = 19,06 BRL. Phần loại vấn
+  đề và số tiền mình chắc vì cả hai đều tính thẳng từ evidence và câu policy (confidence 0,92).
+- Chỗ **không chắc** là hai field policy không nói rõ:
+  - `responsible_parties`: mình chọn `payment_provider` (số tiền capture sai so với đơn). Cũng có
+    thể hiểu là `platform` (sàn tính sai tổng tiền rồi gửi sang cổng thanh toán). Evidence không có
+    trường nào cho biết ai tạo ra số 86,27.
+  - `entity_id` của dòng hoàn: mình dùng `payment_reference` của capture, vì tiền thu thừa nằm ở
+    capture đó. Policy `refund` ghi `refund_line_entity: order_id`, nhưng câu đó thuộc topic hoàn
+    tiền cho đơn huỷ / hết hàng, không phải topic `payments`.
+- Ảnh hưởng: nếu đáp án chọn khác, cả 9 case `payment_mismatch` cùng lệch ở bên chịu trách nhiệm
+  hoặc `entity_id`, nhưng `primary_issue` và số tiền hoàn vẫn đúng. Cách sửa nếu có phản hồi: đổi
+  một tham số `parties=[("payment_provider", None)]` hoặc biến `entity` trong nhánh `OVERCHARGE` của
+  `coordinate()`.
 
 ## 4. Giới hạn
 
@@ -183,14 +195,14 @@ Bài là **mô phỏng**. Với mỗi phần, nêu một hệ quả cụ thể c
 | Dữ liệu theo cấu trúc Olist, có tình huống được tiêm thêm | Refund, capture trùng, thu thừa và xung đột ngày giao là dữ liệu sinh, mỗi loại xuất hiện theo một khuôn rất sạch (ví dụ capture trùng luôn đúng 2 lần, cùng `authorization_id`, cùng số tiền; xung đột ngày giao chỉ lệch 1–2 ngày). Luật `duplicate_charge` / `payment_mismatch` đạt phân bố 9/9 ở đây có thể sai với dữ liệu thật, nơi một capture bị huỷ một phần hoặc hoàn một phần sẽ làm tổng tiền không khớp. |
 | Lời khiếu nại sinh từ mẫu câu | Bộ nhận chủ đề bằng regex (`detect_topics`) chỉ cần phủ 18 mẫu câu tiếng Anh (sau khi bỏ `order_id`, số tiền, số ngày) là đủ cho cả 100 case. Với tin nhắn thật (nhiều ngôn ngữ, mơ hồ, nhiều đơn, không có `order_id`), bước lập kế hoạch sẽ chọn sai agent; hệ thống hiện chỉ đọc `referenced_order_ids[0]` và bỏ qua đơn thứ hai nếu có. |
 | Gateway chạy local, lỗi tiêm ngẫu nhiên theo `--fault-rate` | Lỗi 503 độc lập giữa các lời gọi, không có độ trễ mạng, nên số đo retry khớp công thức `p + p²`. Lỗi thật thường theo đợt (outage vài phút), khi đó 3 lần thử trong khoảng 1,5 giây sẽ thất bại liên tiếp và tỉ lệ fallback cao hơn nhiều so với 5/100 ở `fault=0.2`; kết luận "retry che được lỗi tới `fault=0.05`" chỉ đúng với lỗi độc lập. |
-| Chấm bằng scorer so với đáp án có sẵn | Đáp án là một cách hiểu policy (ví dụ so trách nhiệm theo timestamp hay ngày lịch, bên chịu trách nhiệm cho `canceled_order_paid` là platform hay seller). Điểm cao chỉ chứng tỏ khớp cách hiểu của người ra đề, không chứng tỏ quyết định đúng với nhân viên chăm sóc khách hàng thật; các lựa chọn như `responsible_parties` cho `payment_mismatch` là mình tự quyết khi policy không nói rõ. |
+| Chấm bằng scorer so với đáp án có sẵn | Đáp án là một cách hiểu policy (ví dụ bên chịu trách nhiệm cho `canceled_order_paid` là platform hay seller; trước bản cập nhật GUIDE, chính việc so mốc bàn giao theo giờ hay theo ngày cũng là một cách hiểu). Điểm cao chỉ chứng tỏ khớp cách hiểu của người ra đề, không chứng tỏ quyết định đúng với nhân viên chăm sóc khách hàng thật; các lựa chọn như `responsible_parties` cho `payment_mismatch` là mình tự quyết khi policy không nói rõ. |
 
 ## 5. Ghi nhận hỗ trợ
 
 - **AI**: dùng Claude Code (Claude Opus 5.5) để đọc repo, khảo sát evidence qua MCP, viết
   `src/student_agent/workflow.py`, `ARCHITECTURE.md` và bản nháp báo cáo này, chạy thí nghiệm và các
   lệnh kiểm tra. Mình đã đọc lại và chịu trách nhiệm giải thích mọi dòng trong `workflow.py`.
-- **Tài liệu**: README, `docs/GUIDE.md`, `docs/mock-server.md`, `docs/resilience.md`,
+- **Tài liệu**: README (bản Day 26 ban đầu và bản cập nhật Day 24), `docs/GUIDE.md`, `docs/mock-server.md`, `docs/resilience.md`,
   `RUBRIC.md`, `RULES.md`, `contracts/schemas/l3a-output-v2.schema.json`,
   `contracts/scoring/scoring-policy-v2.json`, nội dung `get_policy` của 5 topic.
 - **Người đã trao đổi**: không có.
