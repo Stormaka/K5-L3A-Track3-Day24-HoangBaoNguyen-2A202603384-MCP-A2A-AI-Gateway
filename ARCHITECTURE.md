@@ -1,4 +1,4 @@
-# Architecture Record · Day 26 · Track 3
+# Architecture Record · Day 24 · Track 3
 
 Thiết kế của `solve_case` trong [src/student_agent/workflow.py](src/student_agent/workflow.py).
 Tài liệu chỉ ghi các quyết định kiểm chứng được qua code và trace, không ghi prompt hay
@@ -104,7 +104,7 @@ của các tool này. Mọi lời gọi đi qua `CaseRun.fetch(agent, tool, ...)
 Không có nhánh nào biến evidence thiếu thành dữ liệu phỏng đoán. Entity vắng mặt (`found=false`)
 được dùng làm bằng chứng của sự vắng mặt.
 
-Kiểm thử offline: `day26 simulate` và `pytest` (xem `docs/resilience.md`).
+Kiểm thử offline: `day24 simulate` và `pytest` (xem `docs/resilience.md`).
 
 ## 6. Verification invariants
 
